@@ -1,0 +1,17 @@
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+.git/
+.gitignore
+
+*.log
+
+.DS_Store
+
+inventory.db
+.env
+
+Dockerfile
+.dockerignore
