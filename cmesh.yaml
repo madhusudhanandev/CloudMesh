@@ -27,7 +27,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: inventory
-          image: inventory-service:v1
+          image: inventory-service:v1.1
           imagePullPolicy: Never
           env:
             - name: NODE_NAME
@@ -40,8 +40,8 @@ spec:
             httpGet:
               path: /health
               port: 8000
-            initialDelaySeconds: 3
-            periodSeconds: 2
+            initialDelaySeconds: 5
+            periodSeconds: 3
           livenessProbe:
             httpGet:
               path: /health
