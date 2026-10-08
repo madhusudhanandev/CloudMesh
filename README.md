@@ -15,3 +15,7 @@ sudo kubectl apply -f cmesh.yaml
 sudo kubectl apply -f ing.yaml
 ```
 
+```sh
+sudo kubectl rollout status deployment/inventory-service -n cloudmesh
+sudo kubectl get pods -n cloudmesh -o wide
+```
