@@ -8,3 +8,4 @@ inventory.db
 .DS_Store
 
 .venv/
+inventory.db.backup-*

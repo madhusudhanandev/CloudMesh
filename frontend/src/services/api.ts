@@ -1,4 +1,4 @@
-import type { InventoryInput, InventoryItem, User } from '../types';
+import type { AdminOperationsResponse, InventoryInput, InventoryItem, User } from '../types';
 const base = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
 let accessToken: string | null = null;
 export const setAccessToken = (token: string | null) => { accessToken = token; };
@@ -26,6 +26,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 export const api = {
   health: () => request<{status:string}>('/health'),
+  me: () => request<User>('/me'),
+  operations: () => request<AdminOperationsResponse>('/admin/operations'),
   register: (body: {username:string;email:string;password:string}) => request<User>('/register',{method:'POST',body:JSON.stringify(body)}),
   login: (body: {username:string;password:string}) => request<{message:string;otp_token:string}>('/login',{method:'POST',body:JSON.stringify(body)}),
   verifyOtp: (body: {otp_token:string;otp_code:string}) => request<{access_token:string;token_type:string}>('/verify-otp',{method:'POST',body:JSON.stringify(body)}),

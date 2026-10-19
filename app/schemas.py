@@ -1,9 +1,16 @@
-from pydantic import BaseModel, EmailStr, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+Role = Literal["user", "admin"]
 
 
 # ---------- Auth ----------
 
 class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     username: str
     email: EmailStr
     password: str = Field(min_length=6)
@@ -13,9 +20,9 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: EmailStr
+    role: Role
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LoginRequest(BaseModel):
@@ -58,5 +65,9 @@ class InventoryItemUpdate(InventoryItemBase):
 class InventoryItemOut(InventoryItemBase):
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminOperationsOut(BaseModel):
+    status: Literal["authorized"]
+    message: str

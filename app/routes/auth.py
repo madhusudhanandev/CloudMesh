@@ -24,6 +24,7 @@ def register(user_in: schemas.UserCreate, db: Session = Depends(get_db)):
         username=user_in.username,
         email=user_in.email,
         hashed_password=auth.hash_password(user_in.password),
+        role="user",
     )
     db.add(user)
     db.commit()
@@ -58,3 +59,9 @@ def verify_otp(payload: schemas.OTPVerifyRequest):
 
     access_token = auth.create_access_token({"sub": username})
     return schemas.TokenResponse(access_token=access_token)
+
+
+@router.get("/me", response_model=schemas.UserOut)
+def read_current_user(user: models.User = Depends(auth.get_current_user)):
+    """Return safe identity data with the authoritative database role."""
+    return user
