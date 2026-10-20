@@ -3,18 +3,19 @@ kind: Namespace
 metadata:
   name: cloudmesh
 ---
+# Backend Deployment
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: inventory-service
   namespace: cloudmesh
 spec:
-  replicas: 2
+  replicas: 3
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 1
-      maxSurge: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: inventory-service
@@ -25,15 +26,17 @@ spec:
     spec:
       affinity:
         podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: inventory-service
-              topologyKey: kubernetes.io/hostname
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: inventory-service
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: inventory
-          image: inventory-service:v1.1
-          imagePullPolicy: Never
+          image: inventory-service:v1.2
+          imagePullPolicy: IfNotPresent
           env:
             - name: NODE_NAME
               valueFrom:
@@ -54,6 +57,7 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
 ---
+# Backend Service
 apiVersion: v1
 kind: Service
 metadata:
@@ -63,6 +67,110 @@ spec:
   selector:
     app: inventory-service
   ports:
-    - port: 80
+    - name: http
+      port: 80
       targetPort: 8000
   type: ClusterIP
+---
+# Frontend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-service
+  namespace: cloudmesh
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: frontend-service
+  template:
+    metadata:
+      labels:
+        app: frontend-service
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: frontend-service
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: frontend
+          image: cmesh-frontend:v1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+# Frontend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: cloudmesh
+spec:
+  selector:
+    app: frontend-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+  type: ClusterIP
+---
+# Traefik StripPrefix Middleware
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-api-prefix
+  namespace: cloudmesh
+spec:
+  stripPrefix:
+    prefixes:
+      - /api
+---
+# Ingress (Frontend at /, API at /api)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudmesh-ingress
+  namespace: cloudmesh
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: cloudmesh-strip-api-prefix@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80

@@ -6,8 +6,8 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: inventory.cloudmesh.local
-      http:
+    # - host: inventory.cloudmesh.local
+    - http:
         paths:
           - path: /
             pathType: Prefix
