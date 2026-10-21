@@ -35,21 +35,20 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: inventory
-          image: inventory-service:v1.2
-          imagePullPolicy: IfNotPresent
+          image: cloudmesh-inventory:v2.0
+          imagePullPolicy: Never
           env:
             - name: NODE_NAME
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
             - name: DATABASE_URL
-              value: "cockroachdb://cmesh_app@cockroachdb-public.cockroachdb.svc.cluster.local:26257/cloudmesh"
+              valueFrom:
+                secretKeyRef:
+                  name: cloudmesh-postgres-secret
+                  key: DATABASE_URL
           ports:
             - containerPort: 8000
-          volumeMounts:
-            - name: cockroachdb-client-certs
-              mountPath: /cockroach-certs
-              readOnly: true
           readinessProbe:
             httpGet:
               path: /health
@@ -62,10 +61,6 @@ spec:
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 10
-      volumes:
-        - name: cockroachdb-client-certs
-          secret:
-            secretName: cloudmesh-db-client
 ---
 # Backend Service
 apiVersion: v1
