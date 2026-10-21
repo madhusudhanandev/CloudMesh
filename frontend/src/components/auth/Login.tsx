@@ -63,9 +63,6 @@ export function Login() {
                 <div className="auth-switch">
                     New to CloudMesh? <Link to="/register">Create an account</Link>
                 </div>
-                <div className="auth-footnote">
-                    <ShieldCheck size={15} /> Your credentials are sent securely to the CloudMesh API.
-                </div>
             </div>
         </AuthFrame>
     );
