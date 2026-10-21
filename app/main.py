@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 import os
 
 from . import models
-from .database import get_db
+from .database import get_db, engine
 from .routes import auth as auth_routes
 from .routes import inventory as inventory_routes
 
