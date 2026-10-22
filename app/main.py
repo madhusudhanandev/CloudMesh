@@ -10,8 +10,6 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import OperationalError
 
-# models.Base.metadata.create_all(bind=engine)
-
 app = FastAPI(
     title="CloudMesh Inventory Service",
     description="Application service for CloudMesh",
@@ -21,11 +19,24 @@ app = FastAPI(
 app.include_router(auth_routes.router)
 app.include_router(inventory_routes.router)
 
+# Multi-replica safe schema initialization:
+# Uses a bounded retry loop (30 attempts x 2s = 60s) for temporary database unavailability.
+# Uses a PostgreSQL advisory lock so when multiple replicas start up concurrently,
+# only one replica executes DDL at a time, avoiding concurrency catalog race conditions.
 for attempt in range(30):
     try:
         with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        models.Base.metadata.create_all(bind=engine)
+            if not DATABASE_URL.startswith("sqlite"):
+                conn.execute(text("SELECT pg_advisory_lock(721423)"))
+                try:
+                    models.Base.metadata.create_all(bind=conn)
+                    conn.commit()
+                finally:
+                    conn.execute(text("SELECT pg_advisory_unlock(721423)"))
+                    conn.commit()
+            else:
+                models.Base.metadata.create_all(bind=conn)
+                conn.commit()
         break
     except OperationalError:
         if attempt == 29:
