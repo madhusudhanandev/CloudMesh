@@ -42,8 +42,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const api = {
     health: () => request<{ status: string }>('/health'),
     register: (body: { username: string; email: string; password: string }) => request<User>('/register', { method: 'POST', body: JSON.stringify(body) }),
-    login: (body: { username: string; password: string }) => request<{ message: string; otp_token: string }>('/login', { method: 'POST', body: JSON.stringify(body) }),
-    verifyOtp: (body: { otp_token: string; otp_code: string }) => request<{ access_token: string; token_type: string }>('/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
+    login: (body: { username: string; password: string }) => request<{ message: string; access_token?: string; token_type?: string; otp_token?: string }>('/login', { method: 'POST', body: JSON.stringify(body) }),
+    // OTP feature
+    // verifyOtp: (body: { otp_token: string; otp_code: string }) => request<{ access_token: string; token_type: string }>('/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
     inventory: () => request<InventoryItem[]>('/inventory'),
     item: (id: number) => request<InventoryItem>(`/inventory/${id}`),
     create: (body: InventoryInput) => request<InventoryItem>('/inventory', { method: 'POST', body: JSON.stringify(body) }),

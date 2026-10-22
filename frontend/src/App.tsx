@@ -5,7 +5,8 @@ import { setAccessToken } from './services/api';
 import type { User } from './types';
 import { Login } from './components/auth/Login';
 import { Register } from './components/auth/Register';
-import { Verify } from './components/auth/Verify';
+// OTP feature 
+// import { Verify } from './components/auth/Verify';
 import { Shell } from './components/layout/Shell';
 
 export default function App() {
@@ -34,7 +35,8 @@ export default function App() {
             <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
-                <Route path="/verify" element={<Verify />} />
+                {/* OTP feature */}
+                {/* <Route path="/verify" element={<Verify />} /> */}
                 <Route path="/*" element={user ? <Shell /> : <Navigate to="/login" replace />} />
             </Routes>
         </AuthContext.Provider>

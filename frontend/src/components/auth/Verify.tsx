@@ -1,3 +1,5 @@
+// OTP Feature 
+/*
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
@@ -72,5 +74,15 @@ export function Verify() {
                 </div>
             </div>
         </AuthFrame>
+    );
+}
+*/
+
+export function Verify() {
+    return (
+        <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <p>OTP verification is currently disabled.</p>
+            <a href="/login" style={{ color: '#536fdb' }}>Return to login</a>
+        </div>
     );
 }

@@ -25,7 +25,9 @@ class LoginRequest(BaseModel):
 
 class LoginResponse(BaseModel):
     message: str
-    otp_token: str
+    access_token: str | None = None
+    token_type: str = "bearer"
+    otp_token: str | None = None
 
 
 class OTPVerifyRequest(BaseModel):

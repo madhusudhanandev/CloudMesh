@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Boxes, ChartNoAxesCombined, Network, Plus, TriangleAlert } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from 'recharts';
 import { api } from '../../services/api';
 import type { InventoryItem } from '../../types';
 import { threshold, money } from '../../utils/formatters';
@@ -10,6 +9,8 @@ import { Metric } from '../common/Metric';
 import { Empty } from '../common/Empty';
 import { ChartSkeleton } from '../common/ChartSkeleton';
 import { StockBadge } from '../common/StockBadge';
+
+const PALETTE = ['#5677e9', '#39b9a2', '#f2a54b', '#9875e8', '#ed7191', '#51a4d6'];
 
 export function Dashboard() {
     const [items, setItems] = useState<InventoryItem[]>([]);
@@ -55,6 +56,8 @@ export function Dashboard() {
         [items]
     );
 
+    const maxQty = useMemo(() => Math.max(...chart.map((c) => c.quantity), 1), [chart]);
+    const totalCount = useMemo(() => categories.reduce((sum, c) => sum + c.value, 0) || 1, [categories]);
     const low = items.filter((i) => i.quantity <= threshold).length;
 
     return (
@@ -124,15 +127,28 @@ export function Dashboard() {
                     ) : error ? (
                         <Empty message="Chart unavailable until inventory loads." />
                     ) : chart.length ? (
-                        <ResponsiveContainer width="100%" height={246}>
-                            <BarChart data={chart} margin={{ top: 12, right: 8, left: -18, bottom: 3 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8edf4" />
-                                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#7d8a9d' }} />
-                                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#7d8a9d' }} />
-                                <Tooltip cursor={{ fill: '#f4f7fb' }} />
-                                <Bar dataKey="quantity" fill="#5476e8" radius={[5, 5, 0, 0]} maxBarSize={48} />
-                            </BarChart>
-                        </ResponsiveContainer>
+                        <div style={{ display: 'grid', gap: '12px', padding: '10px 4px' }}>
+                            {chart.map((c) => {
+                                const pct = Math.round((c.quantity / maxQty) * 100);
+                                return (
+                                    <div key={c.name} style={{ display: 'grid', gap: '5px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#647187' }}>
+                                            <span style={{ fontWeight: 600 }}>{c.name}</span>
+                                            <span><b>{c.quantity.toLocaleString()}</b> units</span>
+                                        </div>
+                                        <div style={{ height: '8px', background: '#edf2f8', borderRadius: '4px', overflow: 'hidden' }}>
+                                            <div
+                                                style={{
+                                                    height: '100%', width: `${pct}%`,
+                                                    background: '#5476e8', borderRadius: '4px',
+                                                    transition: 'width 0.3s ease',
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     ) : (
                         <Empty message="Inventory will appear here when you add your first item." />
                     )}
@@ -150,37 +166,28 @@ export function Dashboard() {
                     {loading ? (
                         <ChartSkeleton />
                     ) : categories.length ? (
-                        <div className="donut-wrap">
-                            <ResponsiveContainer width="100%" height={205}>
-                                <PieChart>
-                                    <Pie
-                                        data={categories}
-                                        dataKey="value"
-                                        nameKey="name"
-                                        innerRadius={58}
-                                        outerRadius={83}
-                                        paddingAngle={4}
-                                    >
-                                        <Cell fill="#5677e9" />
-                                        <Cell fill="#39b9a2" />
-                                        <Cell fill="#f2a54b" />
-                                        <Cell fill="#9875e8" />
-                                        <Cell fill="#ed7191" />
-                                        <Cell fill="#51a4d6" />
-                                    </Pie>
-                                    <Tooltip />
-                                </PieChart>
-                            </ResponsiveContainer>
-                            <div className="legend-list">
-                                {categories.slice(0, 5).map((c, i) => (
-                                    <div key={c.name}>
-                                        <i
+                        <div style={{ padding: '8px 4px' }}>
+                            <div style={{ height: '14px', display: 'flex', borderRadius: '6px', overflow: 'hidden', marginBottom: '18px', background: '#edf2f8' }}>
+                                {categories.map((c, i) => {
+                                    const pct = (c.value / totalCount) * 100;
+                                    return (
+                                        <div
+                                            key={c.name}
                                             style={{
-                                                background: ['#5677e9', '#39b9a2', '#f2a54b', '#9875e8', '#ed7191'][i % 5],
+                                                width: `${pct}%`,
+                                                background: PALETTE[i % PALETTE.length],
                                             }}
+                                            title={`${c.name}: ${c.value} (${pct.toFixed(0)}%)`}
                                         />
+                                    );
+                                })}
+                            </div>
+                            <div className="legend-list">
+                                {categories.slice(0, 6).map((c, i) => (
+                                    <div key={c.name}>
+                                        <i style={{ background: PALETTE[i % PALETTE.length] }} />
                                         {c.name}
-                                        <b>{c.value}</b>
+                                        <b>{c.value} ({Math.round((c.value / totalCount) * 100)}%)</b>
                                     </div>
                                 ))}
                             </div>

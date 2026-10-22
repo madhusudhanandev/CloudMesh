@@ -20,8 +20,16 @@ export function Login() {
         setError('');
         try {
             const r = await api.login({ username, password });
+            /* OTP feature 
             auth.setPending({ token: r.otp_token, username });
             nav('/verify');
+            */
+            if (r.access_token) {
+                auth.loginUser({ id: 0, username, email: '' }, r.access_token);
+                nav('/');
+            } else {
+                setError(r.message || 'Login failed');
+            }
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Login failed');
         } finally {
@@ -56,7 +64,7 @@ export function Login() {
                         autoComplete="current-password"
                     />
                     <button className="btn primary full" disabled={busy}>
-                        {busy ? 'Checking…' : 'Continue'} <span>→</span>
+                        {busy ? 'Signing in…' : 'Sign in'} <span>→</span>
                     </button>
                 </form>
                 <div className="auth-switch">
