@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends
-import os
+import os, time
 
 from . import models
 from .database import get_db, engine
@@ -8,8 +8,9 @@ from .routes import inventory as inventory_routes
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
 
-models.Base.metadata.create_all(bind=engine)
+# models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="CloudMesh Inventory Service",
@@ -19,6 +20,17 @@ app = FastAPI(
 
 app.include_router(auth_routes.router)
 app.include_router(inventory_routes.router)
+
+for attempt in range(30):
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        models.Base.metadata.create_all(bind=engine)
+        break
+    except OperationalError:
+        if attempt == 29:
+            raise
+        time.sleep(2)
 
 @app.get("/")
 def home():
