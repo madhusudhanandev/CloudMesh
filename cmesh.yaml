@@ -48,7 +48,8 @@ spec:
                   name: cloudmesh-postgres-secret
                   key: DATABASE_URL
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           readinessProbe:
             httpGet:
               path: /health
@@ -69,13 +70,13 @@ metadata:
   name: inventory-service
   namespace: cloudmesh
 spec:
+  type: ClusterIP
   selector:
     app: inventory-service
   ports:
     - name: http
       port: 80
       targetPort: 8000
-  type: ClusterIP
 ---
 # Frontend Deployment
 apiVersion: apps/v1
@@ -112,7 +113,8 @@ spec:
           image: cmesh-frontend:v1.1
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 80
+            - name: http
+              containerPort: 80
           readinessProbe:
             httpGet:
               path: /
@@ -133,15 +135,15 @@ metadata:
   name: frontend-service
   namespace: cloudmesh
 spec:
+  type: ClusterIP
   selector:
     app: frontend-service
   ports:
     - name: http
       port: 80
       targetPort: 80
-  type: ClusterIP
 ---
-# Traefik StripPrefix Middleware
+# API Middleware: strip /api before forwarding
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -152,11 +154,30 @@ spec:
     prefixes:
       - /api
 ---
-# Ingress: frontend at /, API at /api
+# Frontend Ingress: /
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: cloudmesh-ingress
+  name: cloudmesh-frontend
+  namespace: cloudmesh
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80
+---
+# API Ingress: /api
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudmesh-api
   namespace: cloudmesh
   annotations:
     traefik.ingress.kubernetes.io/router.middlewares: cloudmesh-strip-api-prefix@kubernetescrd
@@ -170,12 +191,5 @@ spec:
             backend:
               service:
                 name: inventory-service
-                port:
-                  number: 80
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: frontend-service
                 port:
                   number: 80
