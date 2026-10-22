@@ -27,7 +27,6 @@ sudo kubectl rollout restart deployment/inventory-service -n cloudmesh
 sudo kubectl rollout restart deployment/frontend-service -n cloudmesh
 
 echo "=== Waiting for rollouts to finish ==="
-sudo kubectl rollout status deployment/postgres -n cloudmesh --timeout=60s
 sudo kubectl rollout status deployment/inventory-service -n cloudmesh --timeout=60s
 sudo kubectl rollout status deployment/frontend-service -n cloudmesh --timeout=60s
 

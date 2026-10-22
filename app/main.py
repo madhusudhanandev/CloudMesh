@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 import os, time
 
 from . import models
-from .database import get_db, engine
+from .database import get_db, engine, DATABASE_URL
 from .routes import auth as auth_routes
 from .routes import inventory as inventory_routes
 
@@ -47,6 +47,15 @@ def health_check():
 @app.get("/db-health")
 def db_health(db: Session = Depends(get_db)):
     try:
+        if DATABASE_URL.startswith("sqlite"):
+            db.execute(text("SELECT 1"))
+            return {
+                "status": "connected",
+                "database": "sqlite",
+                "user": "local",
+                "result": 1,
+            }
+
         result = db.execute(
             text("SELECT current_database(), current_user, 1")
         ).fetchone()

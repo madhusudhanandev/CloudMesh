@@ -5,17 +5,9 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
 
-DATABASE_URL = os.environ["DATABASE_URL"]
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./inventory.db")
 
-connect_args = {}
-
-if DATABASE_URL.startswith("cockroachdb://"):
-    connect_args = {
-        "sslmode": "verify-full",
-        "sslrootcert": "/cockroach-certs/ca.crt",
-        "sslcert": "/cockroach-certs/client.cloudmesh_app.crt",
-        "sslkey": "/cockroach-certs/client.cloudmesh_app.key",
-    }
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
 engine = create_engine(
     DATABASE_URL,
