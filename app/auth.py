@@ -12,7 +12,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 load_dotenv()
 
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-me")
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+if len(JWT_SECRET_KEY) < 32 or JWT_SECRET_KEY.startswith("change-me"):
+    raise RuntimeError(
+        "JWT_SECRET_KEY must be set to a random value of at least 32 characters "
+        "(for example: openssl rand -hex 32). Refusing to start with a weak or default key."
+    )
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 OTP_EXPIRE_MINUTES = int(os.getenv("OTP_EXPIRE_MINUTES", "5"))

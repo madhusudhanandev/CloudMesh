@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 
 # Set testing environment variable
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ.setdefault("JWT_SECRET_KEY", "unit-test-signing-key-not-used-anywhere-else")
 
 from app import auth, models, schemas
 from app.models import Base, User, InventoryItem
