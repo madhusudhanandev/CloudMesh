@@ -1,6 +1,5 @@
 import os
-import random
-import string
+import secrets
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -77,8 +76,8 @@ _otp_store: dict[str, dict] = {}
 
 
 def generate_otp(username: str) -> tuple[str, str]:
-    otp_token = "".join(random.choices(string.ascii_letters + string.digits, k=24))
-    otp_code = f"{random.randint(0, 999999):06d}"
+    otp_token = secrets.token_urlsafe(18)
+    otp_code = f"{secrets.randbelow(1_000_000):06d}"
     _otp_store[otp_token] = {
         "username": username,
         "otp_code": otp_code,

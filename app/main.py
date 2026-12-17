@@ -60,23 +60,11 @@ def db_health(db: Session = Depends(get_db)):
     try:
         if DATABASE_URL.startswith("sqlite"):
             db.execute(text("SELECT 1"))
-            return {
-                "status": "connected",
-                "database": "sqlite",
-                "user": "local",
-                "result": 1,
-            }
+            return {"status": "connected"}
 
-        result = db.execute(
-            text("SELECT current_database(), current_user, 1")
-        ).fetchone()
-
-        return {
-            "status": "connected",
-            "database": result[0],
-            "user": result[1],
-            "result": result[2],
-        }
+        db.execute(text("SELECT 1"))
+        # Do not reveal the database name or role to unauthenticated callers.
+        return {"status": "connected"}
     except Exception:
         db.rollback()
         raise HTTPException(

@@ -16,8 +16,8 @@ export function Register() {
 
     async function submit(e: FormEvent) {
         e.preventDefault();
-        if (password.length < 6) {
-            setError('Use at least 6 characters for your password.');
+        if (password.length < 8) {
+            setError('Use at least 8 characters for your password.');
             return;
         }
         setBusy(true);
@@ -65,7 +65,7 @@ export function Register() {
                         type="password"
                         value={password}
                         onChange={setP}
-                        placeholder="At least 6 characters"
+                        placeholder="At least 8 characters"
                         autoComplete="new-password"
                     />
                     <button className="btn primary full" disabled={busy}>
