@@ -31,15 +31,15 @@ app/
     └── inventory.py   GET/POST /inventory, GET/PUT/DELETE /inventory/{id}
 ```
 
-- **Endpoints:** `GET /` returns the name of the Kubernetes node that served the request (from `NODE_NAME`), which makes it easy to see load balancing across replicas. `GET /db-health` runs a test query and returns 503 without exposing connection details.
-- **Validation:** Pydantic enforces a minimum password length, a valid email, a price above 0 and a quantity of 0 or more.
+- **Endpoints:** `GET /` returns the name of the Kubernetes node that served the request (from `NODE_NAME`), which makes it easy to see load balancing across replicas. `GET /db-health` runs a test query and reports only whether the database is reachable (503 if not).
+- **Validation:** Pydantic enforces a password of 8–72 characters, a valid email, a price above 0 and a quantity of 0 or more.
 
 ## Authentication and access control
 
 **On `main`**
 
 1. `POST /register` hashes the password with bcrypt and rejects duplicate usernames or emails.
-2. `POST /login` checks the password and returns a JWT (HS256, 30-minute expiry by default).
+2. `POST /login` checks the password and returns a JWT (HS256, 30-minute expiry by default). The app refuses to start unless `JWT_SECRET_KEY` is set to at least 32 characters.
 3. All `/inventory` routes require `Authorization: Bearer <token>`.
 
 The OTP step is a simulation: a 6-digit code with a 5-minute expiry, kept in memory and printed to the server console instead of being emailed or texted. Its code is still present but commented out, so login currently returns a token directly.
@@ -49,7 +49,6 @@ The OTP step is a simulation: a 6-digit code with a 5-minute expiry, kept in mem
 - Adds a `role` column (`user` or `admin`). Registration always creates `user`, and the request schema rejects a client-supplied role.
 - Looks up the user's role in the database on every request rather than trusting the token, so a demoted or deleted account loses access at once.
 - Adds an idempotent migration (`python -m app.migrations.add_user_role`) and a confirmation-gated command to promote an existing account to admin.
-- Refuses to start if `JWT_SECRET_KEY` is missing, is the default, or is shorter than 32 characters.
 - Includes 7 unit tests for these rules.
 
 This branch was created before the switch to PostgreSQL, so it needs rebasing onto `main` before it can be merged.
@@ -70,21 +69,35 @@ Two tables, defined in `app/models.py`:
 
 ## Docker and deployment
 
-- **Backend image:** `python:3.12-slim`, runs Uvicorn on port 8000.
+- **Backend image:** `python:3.12-slim`, runs Uvicorn on port 8000 as an unprivileged user (UID 10001).
 - **Frontend image:** multi-stage build that compiles with Node 22 and serves with nginx; unknown routes fall back to `index.html` so client-side routing works.
 - **Cluster (`cmesh.yaml`):**
-  - a `cloudmesh` namespace and a Secret holding the database connection string;
-  - backend and frontend Deployments with 3 replicas each, rolling updates, readiness and liveness probes, and pod anti-affinity that prefers spreading replicas across nodes;
+  - a `cloudmesh` namespace. Secrets are **not** in the manifest; they are created separately (see below);
+  - backend and frontend Deployments with 3 replicas each, rolling updates, readiness and liveness probes, resource requests and limits, and pod anti-affinity that prefers spreading replicas across nodes. The backend pod runs as non-root with all Linux capabilities dropped;
   - Traefik Ingresses that route `/` to the frontend and `/api` to the backend, with a middleware that strips the `/api` prefix.
 - **Rollout (`upd.sh`):** builds both images, imports them into K3s's containerd (there is no registry), applies the manifest and waits for the rollout. Worker nodes need the images copied to them by hand; the script explains how.
 - **PostgreSQL** is expected at `postgres-service.cloudmesh.svc.cluster.local`, but its Deployment or StatefulSet is not in this repository.
+
+## Deploying
+
+Create the two Secrets once per cluster, then run `./upd.sh`:
+
+```bash
+kubectl create namespace cloudmesh
+kubectl -n cloudmesh create secret generic cloudmesh-postgres-secret \
+  --from-literal=DATABASE_URL='postgresql://USER:PASSWORD@postgres-service.cloudmesh.svc.cluster.local:5432/cloudmesh'
+kubectl -n cloudmesh create secret generic cloudmesh-app-secret \
+  --from-literal=JWT_SECRET_KEY="$(openssl rand -hex 32)"
+```
+
+Use a strong, unique database password. Never commit real values.
 
 ## Running locally
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env     # point DATABASE_URL at a local PostgreSQL; set JWT_SECRET_KEY
+cp .env.example .env     # set DATABASE_URL, and JWT_SECRET_KEY=$(openssl rand -hex 32)
 uvicorn app.main:app --reload
 ```
 
@@ -107,8 +120,20 @@ python -m pytest tests/
 
 AI coding assistants were used during development.
 
-## Known issues
+## Security notes
 
-- `cmesh.yaml` stores the database password in plain text inside the Secret manifest, and it is in the git history. Rotate it before any real use, and move secrets out of version control.
-- On `main`, `JWT_SECRET_KEY` falls back to an insecure default if it is not set; the unmerged branch fixes this.
-- The OTP step and the admin role are not active on `main`.
+A security review in December 2026 fixed the following on `main`:
+
+- removed a plaintext database password from the manifest and example files;
+- required a strong `JWT_SECRET_KEY` (the deployment previously used a public default);
+- ran the backend container as non-root, with restricted pod settings;
+- stopped `/db-health` revealing database details;
+- upgraded dependencies with published vulnerabilities.
+
+Still open:
+
+- **Rotate the old database password.** It remains in this repository's git history.
+- **Any registered user can create, edit and delete every inventory item**, and anyone can register. The `feature/admin-roles` branch adds roles but does not yet restrict inventory writes.
+- **No rate limiting** on `/login` or `/register`.
+- **No TLS** is configured on the Traefik ingress, so traffic to the cluster is plain HTTP unless TLS is added.
+- **API docs** (`/docs`, `/openapi.json`) are publicly reachable through the ingress.
