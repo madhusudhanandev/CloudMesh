@@ -4,20 +4,15 @@ metadata:
   name: cloudmesh
 ---
 # ====================================================
-# PostgreSQL Secret (Connection Configuration)
+# Secrets are NOT stored in this file. Create them once per cluster:
+#
+#   kubectl -n cloudmesh create secret generic cloudmesh-postgres-secret \
+#     --from-literal=DATABASE_URL='postgresql://USER:PASSWORD@postgres-service.cloudmesh.svc.cluster.local:5432/cloudmesh'
+#   kubectl -n cloudmesh create secret generic cloudmesh-app-secret \
+#     --from-literal=JWT_SECRET_KEY="$(openssl rand -hex 32)"
+#
+# See README.md ("Deploying") for details.
 # ====================================================
-apiVersion: v1
-kind: Secret
-metadata:
-  name: cloudmesh-postgres-secret
-  namespace: cloudmesh
-type: Opaque
-stringData:
-  POSTGRES_DB: "cloudmesh"
-  POSTGRES_USER: "cloudmesh_user"
-  POSTGRES_PASSWORD: "cloudmesh_secure_password"
-  DATABASE_URL: "postgresql://cloudmesh_user:cloudmesh_secure_password@postgres-service.cloudmesh.svc.cluster.local:5432/cloudmesh"
----
 # ====================================================
 # Backend Deployment (3 Replicas)
 # ====================================================

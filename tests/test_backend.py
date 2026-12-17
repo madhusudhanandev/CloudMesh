@@ -139,7 +139,7 @@ class TestCloudMeshBackend(unittest.TestCase):
         from app.main import db_health
 
         mock_db = MagicMock()
-        mock_db.execute.side_effect = Exception("password=cloudmesh_secure_password connection refused")
+        mock_db.execute.side_effect = Exception("password=example-db-password connection refused")
 
         with self.assertRaises(HTTPException) as ctx:
             db_health(db=mock_db)
@@ -147,7 +147,7 @@ class TestCloudMeshBackend(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 503)
         self.assertEqual(ctx.exception.detail, "Database connection failed")
         self.assertNotIn("password", ctx.exception.detail)
-        self.assertNotIn("cloudmesh_secure_password", ctx.exception.detail)
+        self.assertNotIn("example-db-password", ctx.exception.detail)
 
     # 7. Frontend API Contract Compatibility
     def test_api_schema_contract(self):
