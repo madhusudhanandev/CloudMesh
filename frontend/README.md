@@ -12,7 +12,7 @@ source .venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The backend's `GET /health` returns `{"status":"ok"}`. Auth routes are `/register`, `/login`, `/verify-otp`; JWT-protected inventory routes are `/inventory`.
+The backend's `GET /health` returns `{"status":"ok"}`. Auth routes are `/register` and `/login` (the simulated `/verify-otp` step is currently disabled in the backend); JWT-protected inventory routes are `/inventory`.
 
 Terminal 2:
 
@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (normally <http://localhost:5173>). By default `/api` is proxied to `http://localhost:8000`; set `VITE_DEV_API_TARGET` to change the development proxy. Or set `VITE_API_BASE_URL` to a reachable API base URL (that API must permit the browser origin). Simulated OTP is printed in the backend terminal; no email/SMS is sent. Access tokens remain in JavaScript memory; a page refresh ends the session.
+Open the URL Vite prints (normally <http://localhost:5173>). By default `/api` is proxied to `http://localhost:8000`; set `VITE_DEV_API_TARGET` to change the development proxy. Or set `VITE_API_BASE_URL` to a reachable API base URL (that API must permit the browser origin). Access tokens remain in JavaScript memory; a page refresh ends the session.
 
 Run `npm run test`, `npm run typecheck`, and `npm run build` for frontend checks.
 
