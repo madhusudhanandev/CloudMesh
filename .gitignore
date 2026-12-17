@@ -1,10 +1,27 @@
+# Python
 venv/
+.venv/
 __pycache__/
 *.pyc
-.env
-*.log
-inventory.db
-*.tar
-.DS_Store
+.pytest_cache/
 
-.venv/
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+kubeconfig*
+
+# Local data, logs and build artefacts
+inventory.db
+*.db
+*.sqlite3
+*.log
+*.tar
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

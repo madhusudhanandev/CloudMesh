@@ -14,10 +14,10 @@ sudo k3s ctr images import inv.tar
 sudo k3s ctr images import fe.tar
 rm -f inv.tar fe.tar
 
-# Note for 3-node cluster: If pods are scheduled on worker nodes (cmlocal1, cmlocal2),
+# Note for 3-node cluster: If pods are scheduled on worker nodes ,
 # the images must be available on those nodes as well. If not using a container registry,
 # copy and import inv.tar / fe.tar on each worker node:
-# scp inv.tar fe.tar user@cmlocal1:/tmp/ && ssh user@cmlocal1 'sudo k3s ctr images import /tmp/inv.tar && sudo k3s ctr images import /tmp/fe.tar && rm /tmp/*.tar'
+# scp inv.tar fe.tar user@WORKER_NODE:/tmp/ && ssh user@WORKER_NODE 'sudo k3s ctr images import /tmp/inv.tar && sudo k3s ctr images import /tmp/fe.tar && rm /tmp/*.tar'
 
 echo "=== Applying Kubernetes manifests ==="
 sudo kubectl apply -f cmesh.yaml
